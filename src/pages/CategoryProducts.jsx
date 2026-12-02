@@ -4,10 +4,6 @@ import { useTheme } from "../context/ThemeContext";
 import { useCategories } from "../context/CategoryContext";
 import { useProducts } from "../context/ProductContext";
 import {
-  CATEGORIES,
-  normalizeCategorySlug,
-} from "../data/productsData";
-import {
   ArrowLeft, Search, Grid, List, SlidersHorizontal, X, Layers,
 } from "lucide-react";
 import { Helmet } from "react-helmet-async";

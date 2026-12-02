@@ -6,7 +6,7 @@ import { useCategories } from "../../context/CategoryContext";
 import ThemeToggle from "./ThemeToggle";
 import { LogOut, FileText, ChevronDown, ShoppingCartIcon, ArrowRight } from "lucide-react";
 import { useQuote } from "../../context/QuoteContext";
-import { useCategories } from "../../context/CategoryContext";
+
 
 const Navbar = () => {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -16,7 +16,6 @@ const Navbar = () => {
   const productsMenuCloseTimer = useRef(null);
   const { theme } = useTheme();
   const { isAuthenticated, user, logout } = useAuth();
-  const { categories: productCategories } = useCategories();
   const location = useLocation();
   const [activeCategoryId, setActiveCategoryId] = useState(null);
   const { itemCount } = useQuote();
