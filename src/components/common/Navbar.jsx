@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useTheme } from "../../context/ThemeContext";
 import { useAuth } from "../../hooks/useAuth";
+import { useCategories } from "../../context/CategoryContext";
 import ThemeToggle from "./ThemeToggle";
 import { LogOut, FileText, ChevronDown, ShoppingCartIcon, ArrowRight } from "lucide-react";
 import { useQuote } from "../../context/QuoteContext";
@@ -15,6 +16,7 @@ const Navbar = () => {
   const productsMenuCloseTimer = useRef(null);
   const { theme } = useTheme();
   const { isAuthenticated, user, logout } = useAuth();
+  const { categories: productCategories } = useCategories();
   const location = useLocation();
   const [activeCategoryId, setActiveCategoryId] = useState(null);
   const { itemCount } = useQuote();
@@ -172,13 +174,13 @@ const Navbar = () => {
               <img
                 src="/images/logo-dark.png"
                 alt="Onasis Links Resources Limited"
-                className="h-12 w-auto"
+                className="h-12 w-32 object-contain"
               />
             ) : (
               <img
                 src="/images/logo-light.png"
                 alt="Onasis Links Resources Limited"
-                className="h-12 w-auto"
+                className="h-12 w-32 object-contain"
               />
             )}
           </Link>
