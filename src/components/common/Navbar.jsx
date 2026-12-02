@@ -1,16 +1,12 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useTheme } from "../../context/ThemeContext";
 import { useAuth } from "../../hooks/useAuth";
 import { useCategories } from "../../context/CategoryContext";
 import ThemeToggle from "./ThemeToggle";
-import { LogOut, FileText, ChevronDown, ShoppingCartIcon } from "lucide-react";
+import { LogOut, FileText, ChevronDown, ShoppingCartIcon, ArrowRight } from "lucide-react";
 import { useQuote } from "../../context/QuoteContext";
-import {
-  CATEGORIES,
-  getProductSubHeadings,
-  normalizeCategorySlug,
-} from "../../data/productsData";
+
 
 const Navbar = () => {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -20,9 +16,24 @@ const Navbar = () => {
   const productsMenuCloseTimer = useRef(null);
   const { theme } = useTheme();
   const { isAuthenticated, user, logout } = useAuth();
-  const { categories: productCategories } = useCategories();
   const location = useLocation();
+  const [activeCategoryId, setActiveCategoryId] = useState(null);
   const { itemCount } = useQuote();
+  const { categories } = useCategories();
+
+  // Only top-level categories for the dropdown
+  const topLevelCategories = useMemo(
+    () =>
+      (categories || []).filter((c) => !c.parent_id && c.is_active !== false),
+    [categories],
+  );
+
+  const openProductsMenu = () => {
+    cancelProductsMenuClose();
+    setIsProductsMenuOpen(true);
+    // Pre-select first category if none selected yet
+    setActiveCategoryId((prev) => prev ?? topLevelCategories[0]?.id ?? null);
+  };
 
   const isAuthPage = [
     "/login",
@@ -108,7 +119,9 @@ const Navbar = () => {
   ];
 
   const isActive = (path) =>
-    path === "/" ? location.pathname === "/" : location.pathname.startsWith(path);
+    path === "/"
+      ? location.pathname === "/"
+      : location.pathname.startsWith(path);
 
   const handleLogout = async () => {
     await logout();
@@ -150,7 +163,12 @@ const Navbar = () => {
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20">
           {/* Logo */}
-          <Link to="/" title="Onasis Links Resources Limited — Home" aria-label="Onasis Links Resources Limited — Home" className="shrink-0">
+          <Link
+            to="/"
+            title="Onasis Links Resources Limited — Home"
+            aria-label="Onasis Links Resources Limited — Home"
+            className="shrink-0"
+          >
             {theme === "dark" ? (
               <img
                 src="/images/logo-dark.png"
@@ -208,9 +226,9 @@ const Navbar = () => {
                   className="relative"
                   onFocus={() => {
                     cancelProductsMenuClose();
-                    setIsProductsMenuOpen(true);
+                    openProductsMenu();
                   }}
-                  onMouseEnter={() => setIsProductsMenuOpen(true)}
+                  onMouseEnter={() => openProductsMenu()}
                   onMouseLeave={scheduleProductsMenuClose}
                 >
                   <Link
@@ -244,6 +262,9 @@ const Navbar = () => {
 
                   {isProductsMenuOpen && (
                     <div
+                      id="products-mega-menu"
+                      role="menu"
+                      aria-label="Product categories"
                       className={`fixed left-0 right-0 top-20 z-50 border-y shadow-2xl ${
                         theme === "dark"
                           ? "border-[#34404d] bg-[#1a1a1a]"
@@ -253,63 +274,203 @@ const Navbar = () => {
                       onMouseLeave={scheduleProductsMenuClose}
                       onFocus={cancelProductsMenuClose}
                     >
-                      <div className="mx-auto grid max-w-6xl gap-8 px-6 py-7 lg:grid-cols-3">
-                        {CATEGORIES.map((category) => {
-                          const subcategories = getProductSubHeadings(category.slug);
-                          const productCategory =
-                            productCategories.find(
-                              (candidate) =>
-                                candidate.name?.trim().toLowerCase() ===
-                                category.name.toLowerCase(),
-                            ) ||
-                            productCategories.find(
-                              (candidate) =>
-                                normalizeCategorySlug(candidate.name) ===
-                                normalizeCategorySlug(category.name),
-                            ) ||
-                            productCategories.find(
-                              (candidate) =>
-                                normalizeCategorySlug(candidate.slug) ===
-                                normalizeCategorySlug(category.slug),
-                            );
-                          const categorySlug =
-                            productCategory?.slug ||
-                            productCategory?.id ||
-                            category.slug;
-
-                          return (
-                            <div key={category.slug} className="min-w-0">
-                              <Link
-                                to={`/products/category/${categorySlug}`}
-                                onClick={closeProductsMenu}
-                                title={`Browse all ${category.name}`}
-                                aria-label={`Browse all ${category.name}`}
-                                className={`mb-3 block text-sm font-bold transition-colors ${
+                      <div className="mx-auto max-w-6xl px-6 py-6">
+                        {topLevelCategories.length === 0 ? (
+                          <div
+                            className={`py-10 text-center text-sm ${
+                              theme === "dark"
+                                ? "text-gray-400"
+                                : "text-gray-500"
+                            }`}
+                          >
+                            No categories available yet.
+                          </div>
+                        ) : (
+                          <div className="grid gap-6 md:grid-cols-[220px_1fr]">
+                            {/* ─── LEFT: category list ─── */}
+                            <nav
+                              aria-label="Categories"
+                              className={`md:border-r md:pr-4 ${
+                                theme === "dark"
+                                  ? "md:border-[#2A2A2A]"
+                                  : "md:border-gray-200"
+                              }`}
+                            >
+                              <h3
+                                className={`hidden md:block mb-2 text-[11px] font-semibold uppercase tracking-wider ${
                                   theme === "dark"
-                                    ? "text-white hover:text-[#E6501B]"
-                                    : "text-[#280905] hover:text-[#C3110C]"
+                                    ? "text-gray-500"
+                                    : "text-gray-400"
                                 }`}
                               >
-                                {category.name}
-                              </Link>
-                              <div className="space-y-1.5">
-                                {subcategories.map((subcategory) => (
-                                  <div
-                                    key={`${category.slug}-${subcategory}`}
-                                    className={`block text-xs transition-colors ${
-                                      theme === "dark"
-                                        ? "text-gray-400"
-                                        : "text-gray-600"
-                                    }`}
-                                  >
-                                    {subcategory}
+                                Categories
+                              </h3>
+                              <ul className="space-y-0.5">
+                                {topLevelCategories.map((category) => {
+                                  const subs = (
+                                    category.subcategories || []
+                                  ).filter((s) => s.is_active !== false);
+                                  const isActivePane =
+                                    activeCategoryId === category.id;
+                                  return (
+                                    <li key={category.id}>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setActiveCategoryId(category.id)
+                                        }
+                                        onMouseEnter={() =>
+                                          setActiveCategoryId(category.id)
+                                        }
+                                        onFocus={() =>
+                                          setActiveCategoryId(category.id)
+                                        }
+                                        aria-current={
+                                          isActivePane ? "true" : undefined
+                                        }
+                                        className={`w-full flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors ${
+                                          isActivePane
+                                            ? theme === "dark"
+                                              ? "bg-[#242424] text-white"
+                                              : "bg-gray-100 text-[#280905]"
+                                            : theme === "dark"
+                                              ? "text-gray-300 hover:bg-[#242424] hover:text-white"
+                                              : "text-gray-700 hover:bg-gray-50 hover:text-[#280905]"
+                                        }`}
+                                      >
+                                        <span className="truncate font-medium">
+                                          {category.name}
+                                        </span>
+                                        <span
+                                          className={`shrink-0 text-xs ${
+                                            isActivePane
+                                              ? theme === "dark"
+                                                ? "text-gray-400"
+                                                : "text-gray-500"
+                                              : theme === "dark"
+                                                ? "text-gray-600"
+                                                : "text-gray-400"
+                                          }`}
+                                        >
+                                          {subs.length > 0 ? subs.length : ""}
+                                        </span>
+                                      </button>
+                                    </li>
+                                  );
+                                })}
+                              </ul>
+                            </nav>
+
+                            {/* ─── RIGHT: subcategories of the active category ─── */}
+                            <div className="min-w-0 md:max-h-[calc(100vh-12rem)] md:overflow-y-auto md:pr-2">
+                              {(() => {
+                                const active =
+                                  topLevelCategories.find(
+                                    (c) => c.id === activeCategoryId,
+                                  ) || topLevelCategories[0];
+                                if (!active) return null;
+                                const subs = (
+                                  active.subcategories || []
+                                ).filter((s) => s.is_active !== false);
+
+                                return (
+                                  <div key={active.id}>
+                                    {/* Detail header */}
+                                    <Link
+                                      to={`/products/category/${active.slug}`}
+                                      onClick={closeProductsMenu}
+                                      className={`mb-4 inline-flex items-center gap-2 text-sm font-bold group ${
+                                        theme === "dark"
+                                          ? "text-white hover:text-[#E6501B]"
+                                          : "text-[#280905] hover:text-[#C3110C]"
+                                      }`}
+                                    >
+                                      <span>All {active.name}</span>
+                                      <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                                    </Link>
+
+                                    {/* Subcategory grid */}
+                                    {subs.length > 0 ? (
+                                      <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-0.5">
+                                        {subs.map((sub) => (
+                                          <li key={sub.id}>
+                                            <Link
+                                              to={`/products/category/${active.slug}?sub=${sub.slug}`}
+                                              onClick={closeProductsMenu}
+                                              className={`group flex items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors ${
+                                                theme === "dark"
+                                                  ? "text-gray-300 hover:bg-[#242424] hover:text-white"
+                                                  : "text-gray-700 hover:bg-gray-50 hover:text-[#280905]"
+                                              }`}
+                                            >
+                                              <span
+                                                className={`h-1 w-1 rounded-full transition-colors ${
+                                                  theme === "dark"
+                                                    ? "bg-gray-600 group-hover:bg-[#E6501B]"
+                                                    : "bg-gray-300 group-hover:bg-[#C3110C]"
+                                                }`}
+                                              />
+                                              <span className="truncate">
+                                                {sub.name}
+                                              </span>
+                                            </Link>
+                                          </li>
+                                        ))}
+                                      </ul>
+                                    ) : (
+                                      <div
+                                        className={`rounded-lg border border-dashed px-4 py-8 text-center text-sm ${
+                                          theme === "dark"
+                                            ? "border-[#2A2A2A] text-gray-500"
+                                            : "border-gray-200 text-gray-400"
+                                        }`}
+                                      >
+                                        No subcategories in {active.name} yet.
+                                      </div>
+                                    )}
                                   </div>
-                                ))}
-                              </div>
+                                );
+                              })()}
                             </div>
-                          );
-                        })}
+                          </div>
+                        )}
                       </div>
+
+                      {/* ─── Footer strip ─── */}
+                      {topLevelCategories.length > 0 && (
+                        <div
+                          className={`border-t px-6 py-2.5 ${
+                            theme === "dark"
+                              ? "border-[#2A2A2A] bg-[#161616]"
+                              : "border-gray-200 bg-gray-50"
+                          }`}
+                        >
+                          <div className="mx-auto max-w-6xl flex items-center justify-between">
+                            <span
+                              className={`text-xs ${
+                                theme === "dark"
+                                  ? "text-gray-500"
+                                  : "text-gray-400"
+                              }`}
+                            >
+                              Showing {topLevelCategories.length} categor
+                              {topLevelCategories.length === 1 ? "y" : "ies"}
+                            </span>
+                            <Link
+                              to="/products"
+                              onClick={closeProductsMenu}
+                              className={`inline-flex items-center gap-1.5 text-xs font-semibold transition-colors ${
+                                theme === "dark"
+                                  ? "text-gray-300 hover:text-[#E6501B]"
+                                  : "text-gray-700 hover:text-[#C3110C]"
+                              }`}
+                            >
+                              View all products
+                              <ArrowRight className="w-3 h-3" />
+                            </Link>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -322,7 +483,9 @@ const Navbar = () => {
             {isAuthenticated ? (
               <div className="relative profile-dropdown">
                 <button
-                  onClick={() => setIsProfileDropdownOpen(!isProfileDropdownOpen)}
+                  onClick={() =>
+                    setIsProfileDropdownOpen(!isProfileDropdownOpen)
+                  }
                   title="Account menu"
                   aria-label="Account menu"
                   aria-haspopup="menu"
@@ -330,7 +493,9 @@ const Navbar = () => {
                   className="flex items-center gap-2 px-3 py-2 rounded-full transition-all duration-300 hover:bg-gray-100 dark:hover:bg-[#1A1A1A] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#E6501B]"
                 >
                   <div className="w-8 h-8 rounded-full bg-linear-to-r from-[#C3110C] to-[#E6501B] flex items-center justify-center text-white font-semibold text-sm">
-                    {user?.first_name?.charAt(0) || user?.email?.charAt(0) || "U"}
+                    {user?.first_name?.charAt(0) ||
+                      user?.email?.charAt(0) ||
+                      "U"}
                   </div>
                   <ChevronDown
                     aria-hidden="true"
@@ -400,7 +565,10 @@ const Navbar = () => {
               aria-label={`Quote cart, ${itemCount} item${itemCount === 1 ? "" : "s"}`}
               className="relative p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-[#212121] transition-colors"
             >
-              <ShoppingCartIcon className="w-5 h-5 text-gray-600 dark:text-gray-300" aria-hidden="true" />
+              <ShoppingCartIcon
+                className="w-5 h-5 text-gray-600 dark:text-gray-300"
+                aria-hidden="true"
+              />
               {itemCount > 0 && (
                 <span
                   aria-hidden="true"
@@ -420,7 +588,10 @@ const Navbar = () => {
               aria-expanded={isMobileMenuOpen}
               aria-controls="mobile-menu"
             >
-              <div className="w-6 h-5 flex flex-col justify-between" aria-hidden="true">
+              <div
+                className="w-6 h-5 flex flex-col justify-between"
+                aria-hidden="true"
+              >
                 <span
                   className={`block h-0.5 transition-all duration-300 ${
                     theme === "dark" ? "bg-white" : "bg-[#280905]"
